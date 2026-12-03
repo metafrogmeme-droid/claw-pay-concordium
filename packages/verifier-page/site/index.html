@@ -3,13 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Receipt Verifier</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
+  <nav class="topbar" aria-label="Site">
+    <a class="brand" href="index.html">
+      <img class="brand-mark" src="brand-mark.svg" alt="">
+      <span class="wordmark">RUNECLAW</span>
+    </a>
+    <div class="topbar-meta">
+      <span>Humanoid Traders</span>
+      <a href="demo.html">Live testnet demo</a>
+    </div>
+  </nav>
   <header>
     <p class="eyebrow">Claw Pay for Concordium · testnet</p>
     <h1>Receipt verifier</h1>
@@ -17,6 +28,7 @@
   </header>
 
   <main>
+    <section class="card"><h2>Live testnet demo</h2><p>See what ran on Concordium testnet, with CCDScan links: <a href="demo.html">Live testnet demo</a>. Its receipts file: <a href="live-events.json" download>live-events.json</a>.</p></section>
     <section class="card" aria-labelledby="offline-title">
       <h2 id="offline-title">Check an events file</h2>
       <p class="hint">Use a file from <code>claw-pay-export</code>. No network is used.</p>

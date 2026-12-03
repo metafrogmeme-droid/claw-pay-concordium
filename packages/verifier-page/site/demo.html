@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Live testnet demo · Claw Pay for Concordium</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="topbar" aria-label="Site">
+    <a class="brand" href="index.html">
+      <img class="brand-mark" src="brand-mark.svg" alt="">
+      <span class="wordmark">RUNECLAW</span>
+    </a>
+    <div class="topbar-meta">
+      <span>Humanoid Traders</span>
+      <a href="index.html">Receipt verifier</a>
+    </div>
+  </nav>
+  <header><p class="eyebrow">Claw Pay for Concordium · testnet</p><h1>Live testnet demo</h1>
+<p class="lede">What ran on Concordium testnet on 3 Dec 2026. Throwaway accounts and test CCD only. Every link opens CCDScan (testnet).</p></header>
+<main>
+<section class="card"><h2>The three flows</h2>
+<table><thead><tr><th>Flow</th><th>Result</th><th>Evidence</th></tr></thead><tbody>
+<tr><td>1. Payment within limits (1 CCD to the seller)</td><td>Allowed: within your limits</td><td><a href="https://testnet.ccdscan.io/?dcount=1&dentity=transaction&amp;dhash=55c8f27b739546c89dc8c6447b5f979606b980158753c1c24adcab1a491e178a" rel="noopener noreferrer">55c8f27b739546c8…</a></td></tr>
+<tr><td>2. Payment over the limit (5 CCD, limit 2 CCD)</td><td>Blocked by your rule: over the per-payment limit</td><td>Refused before anything was signed, so there is no transaction.</td></tr>
+<tr><td>3. Provider not on the allowlist</td><td>Blocked by your rule: provider not on the allowlist</td><td>Refused before anything was signed, so there is no transaction.</td></tr>
+</tbody></table>
+<p class="hint">Each paid call is dry-run by the facilitator before it is submitted. Flows 2 and 3 are stopped by the agent's own spend policy; the vault enforces the same caps and allowlist on chain.</p></section>
+<section class="card"><h2>Check the receipt yourself</h2>
+<p>Download <a href="live-events.json" download>live-events.json</a>, open the <a href="index.html">receipt verifier</a>, choose the file, and the page rebuilds the receipt chain from the contract events alone. Expected result: 1 receipt, chain intact, rules respected, head <code>39eb54033b1d…</code> matches the contract.</p></section>
+<section class="card"><h2>Vault and registry</h2><table><tbody>
+<tr><td>GuardVault</td><td><a href="https://testnet.ccdscan.io/?dcount=1&dentity=contract&amp;dcontractAddressIndex=13218&amp;dcontractAddressSubIndex=0" rel="noopener noreferrer">&lt;13218,0&gt;</a>, caps 2 CCD per payment and 10 CCD per day, funded with 20 test CCD</td></tr>
+<tr><td>Agent registry (CIS-8004, testnet)</td><td><a href="https://testnet.ccdscan.io/?dcount=1&dentity=contract&amp;dcontractAddressIndex=12802&amp;dcontractAddressSubIndex=0" rel="noopener noreferrer">&lt;12802,0&gt;</a>, from Concordium's hosted registry service</td></tr>
+<tr><td>Seller</td><td>registry agent 1702, Active, card hash matches. <a href="agent-card.json">Agent Card</a>. Account <a href="https://testnet.ccdscan.io/?dcount=1&dentity=account&amp;daddress=4FHrUBUnwDihTXpMpaJpp2bWCmn8rm2HKJ9Pyvu2xCdyA8zeDY" rel="noopener noreferrer">4FHrUBUn…zeDY</a></td></tr>
+<tr><td>Owner</td><td><a href="https://testnet.ccdscan.io/?dcount=1&dentity=account&amp;daddress=4LS2oTb21vW8A45KWaicQ4dhZw1va2QYhdkqa42qiF8jkahNjn" rel="noopener noreferrer">4LS2oTb2…jn</a></td></tr>
+<tr><td>Agent</td><td><a href="https://testnet.ccdscan.io/?dcount=1&dentity=account&amp;daddress=36wv16WfbGpjd9D3oLBjRftHHwSNR7SJ2yHEd7zRdzJLQkd7YN" rel="noopener noreferrer">36wv16Wf…YN</a></td></tr>
+<tr><td>Sponsor (fees)</td><td><a href="https://testnet.ccdscan.io/?dcount=1&dentity=account&amp;daddress=3jegWfB4WUDYDfp2T9uP74pxWbY7sL8UZU6wcF5ncCxWiqb3sW" rel="noopener noreferrer">3jegWfB4…sW</a></td></tr>
+</tbody></table></section>
+<section class="card"><h2>Setup transactions</h2><table><thead><tr><th>Step</th><th>Transaction</th></tr></thead><tbody>
+<tr><td>Deploy GuardVault module</td><td><a href="https://testnet.ccdscan.io/?dcount=1&dentity=transaction&amp;dhash=e60c7d8e5f0d9096bdeb24348e162572d485dbe46ce1068c3852b32cdb2f3b2f" rel="noopener noreferrer">e60c7d8e5f0d9096…</a></td></tr>
+<tr><td>Create vault <13218,0></td><td><a href="https://testnet.ccdscan.io/?dcount=1&dentity=transaction&amp;dhash=136141abf87a1d0abc2dcc954ae58d40160a7f19fc2e71a6f21a7241726107d8" rel="noopener noreferrer">136141abf87a1d0a…</a></td></tr>
+<tr><td>Deposit 20 test CCD</td><td><a href="https://testnet.ccdscan.io/?dcount=1&dentity=transaction&amp;dhash=6cfb836ed5e638fbb33f2fbe4560f9826142e03a96ae2976942b0a4cfc9a7a37" rel="noopener noreferrer">6cfb836ed5e638fb…</a></td></tr>
+<tr><td>Allowlist seller (registry agent 1702)</td><td><a href="https://testnet.ccdscan.io/?dcount=1&dentity=transaction&amp;dhash=c975317a7d00507cfe2c3ec2a79c0150cd3dafc7aaa4ca2222ad5fc2a00f6bc7" rel="noopener noreferrer">c975317a7d00507c…</a></td></tr>
+<tr><td>Register seller in the CIS-8004 registry</td><td><a href="https://testnet.ccdscan.io/?dcount=1&dentity=transaction&amp;dhash=ea390c7388e3923010ca9f10d4491979ff7219db983449cacf57c6a306356261" rel="noopener noreferrer">ea390c7388e39230…</a></td></tr>
+<tr><td>Pin the Agent Card hash</td><td><a href="https://testnet.ccdscan.io/?dcount=1&dentity=transaction&amp;dhash=e49a923aa027c62d6d84bad1fd1a59879cb8e9ed7a9a8cd0f83d8e63bc89e7be" rel="noopener noreferrer">e49a923aa027c62d…</a></td></tr>
+</tbody></table></section>
+</main>
+<footer><p>Testnet only. No keys and no funds on this page. Source: <a href="https://github.com/metafrogmeme-droid/claw-pay-concordium">metafrogmeme-droid/claw-pay-concordium</a>.</p></footer>
+</body>
+</html>
