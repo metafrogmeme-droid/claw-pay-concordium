@@ -98,9 +98,20 @@ function status(reader: ByteReader): AgentStatus {
   throw new DecodeError(`unknown agent status ${String(value)}`);
 }
 
-/** Decode an `agentOf` reply. Throws `DecodeError` on any layout mismatch. */
+/**
+ * Decode an `agentOf` reply. Throws `DecodeError` on any layout mismatch.
+ *
+ * Two forms are accepted. The specification's bare `AgentView` starts with
+ * the token id's length byte (8). The live testnet registry `<12802,0>`, as
+ * observed on 3 Dec 2026, replies with a tag byte 1, the same view, then 4
+ * trailing bytes, which are skipped.
+ */
 export function decodeAgentView(bytes: Uint8Array): AgentView {
   const reader = new ByteReader(bytes);
+  const live = bytes[0] === 1;
+  if (live) {
+    reader.u8();
+  }
   const view: AgentView = {
     tokenId: tokenId(reader),
     owner: reader.bytes(32),
@@ -113,6 +124,9 @@ export function decodeAgentView(bytes: Uint8Array): AgentView {
     revokedAt: optional(reader, (r) => r.u64()),
     revocationReason: optional(reader, string),
   };
+  if (live) {
+    reader.bytes(4);
+  }
   reader.finish();
   return view;
 }

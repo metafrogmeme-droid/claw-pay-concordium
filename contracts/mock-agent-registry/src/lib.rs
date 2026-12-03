@@ -103,12 +103,24 @@ fn set_agent(ctx: &ReceiveContext, host: &mut Host<State>) -> ReceiveResult<()> 
     Ok(())
 }
 
-/// CIS-8004 `agentOf`: return the `AgentView`, or reject with `AgentNotFound`.
+/// The reply layout of the live testnet registry (observed 3 Dec 2026):
+/// a tag byte 1, the `AgentView`, then 4 zero bytes.
+pub struct LiveReply(pub AgentView);
+
+impl Serial for LiveReply {
+    fn serial<W: Write>(&self, out: &mut W) -> Result<(), W::Err> {
+        1u8.serial(out)?;
+        self.0.serial(out)?;
+        0u32.serial(out)
+    }
+}
+
+/// CIS-8004 `agentOf`: return the live reply form, or reject with `AgentNotFound`.
 #[receive(contract = "mock_agent_registry", name = "agentOf")]
-fn agent_of(ctx: &ReceiveContext, host: &Host<State>) -> ReceiveResult<AgentView> {
+fn agent_of(ctx: &ReceiveContext, host: &Host<State>) -> ReceiveResult<LiveReply> {
     let token_id: AgentTokenId = ctx.parameter_cursor().get()?;
     match host.state().agents.get(&token_id.0) {
-        Some(view) => Ok((*view).clone()),
+        Some(view) => Ok(LiveReply((*view).clone())),
         None => Err(Reject::new(AGENT_NOT_FOUND).unwrap_or_default()),
     }
 }

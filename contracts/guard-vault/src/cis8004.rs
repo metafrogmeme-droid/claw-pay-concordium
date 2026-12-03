@@ -77,6 +77,24 @@ pub struct AgentView {
     pub revocation_reason: Option<String>,
 }
 
+/// The reply of the live testnet registry's `agentOf`, as observed on
+/// 3 Dec 2026 against `<12802,0>`: one tag byte with value 1, then the
+/// `AgentView` of the specification, then trailing bytes the vault does not
+/// read (4 bytes, zero for every agent seen). The published specification
+/// shows the bare `AgentView`. The vault accepts the live form only and
+/// refuses anything else with `RegistryQueryFailed`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentReply(pub AgentView);
+
+impl Deserial for AgentReply {
+    fn deserial<R: Read>(source: &mut R) -> ParseResult<Self> {
+        if u8::deserial(source)? != 1 {
+            return Err(ParseError::default());
+        }
+        Ok(AgentReply(AgentView::deserial(source)?))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -173,5 +191,45 @@ mod tests {
         assert_eq!(view.agent_wallet, None);
         assert_eq!(view.metadata_hash, None);
         assert_eq!(view.revocation_reason.as_deref(), Some("key leaked"));
+    }
+    fn minimal_view_bytes() -> Vec<u8> {
+        let mut b = Vec::new();
+        b.push(8);
+        push_u64(&mut b, 5);
+        b.extend_from_slice(&[0x11; 32]); // owner_account
+        b.push(0); // agent_uri: absent
+        b.push(0); // metadata_hash: absent
+        b.push(0); // external_reference: absent
+        b.push(0); // agent_wallet: absent
+        b.push(0); // status: Active
+        push_u64(&mut b, 1);
+        b.push(0); // revoked_at: absent
+        b.push(0); // revocation_reason: absent
+        b
+    }
+
+    /// The live registry's reply: tag 1, the view, 4 trailing bytes.
+    #[test]
+    fn agent_reply_accepts_the_live_form_and_ignores_trailing_bytes() {
+        let mut live = vec![1u8];
+        live.extend_from_slice(&minimal_view_bytes());
+        live.extend_from_slice(&[0, 0, 0, 0]);
+        let AgentReply(view) = from_bytes(&live).expect("live reply parses");
+        assert_eq!(view.token_id, AgentTokenId(5));
+        assert_eq!(view.status, AgentStatus::Active);
+    }
+
+    /// Anything but the live form is refused: the bare spec view, an absent
+    /// marker, and an unknown tag.
+    #[test]
+    fn agent_reply_refuses_other_forms() {
+        assert!(from_bytes::<AgentReply>(&minimal_view_bytes()).is_err());
+        let mut absent = vec![0u8];
+        absent.extend_from_slice(&minimal_view_bytes());
+        assert!(from_bytes::<AgentReply>(&absent).is_err());
+        let mut unknown = vec![2u8];
+        unknown.extend_from_slice(&minimal_view_bytes());
+        assert!(from_bytes::<AgentReply>(&unknown).is_err());
+        assert!(from_bytes::<AgentReply>(&[1u8]).is_err());
     }
 }
