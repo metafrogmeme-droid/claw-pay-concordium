@@ -78,7 +78,7 @@ export function describeOutcome(scenario: Scenario, outcome: ScenarioOutcome, ex
       status: "allowed",
       message: "Allowed: within your limits",
       transaction: outcome.transaction,
-      explorer: `${explorerBase.replace(/\/+$/, "")}/transactions/${outcome.transaction}`,
+      explorer: `${explorerBase.replace(/\/+$/, "")}/?dcount=1&dentity=transaction&dhash=${outcome.transaction}`,
     };
   }
   if (outcome.kind === "refused") {

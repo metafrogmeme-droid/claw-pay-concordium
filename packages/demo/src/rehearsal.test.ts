@@ -263,7 +263,7 @@ describe("public judge demo (offline)", () => {
       assert.equal(within.status, "allowed");
       assert.equal(within.message, "Allowed: within your limits");
       assert.equal(within.transaction, "ab".repeat(32));
-      assert.equal(within.explorer, `https://testnet.ccdscan.io/transactions/${"ab".repeat(32)}`);
+      assert.equal(within.explorer, `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${"ab".repeat(32)}`);
       assert.equal(payCalls(node), 1);
 
       const over = (await (await fetch(`${seller.url}/try/over`)).json()) as { status: string; message: string };
