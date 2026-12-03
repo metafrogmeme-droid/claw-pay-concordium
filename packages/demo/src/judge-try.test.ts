@@ -14,7 +14,7 @@ describe("describeOutcome", () => {
     assert.equal(result.status, "allowed");
     assert.equal(result.message, "Allowed: within your limits");
     assert.equal(result.transaction, HASH);
-    assert.equal(result.explorer, `https://testnet.ccdscan.io/transactions/${HASH}`);
+    assert.equal(result.explorer, `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${HASH}`);
   });
 
   test("refusals use the 'Blocked by your rule: …' wording", () => {
@@ -107,7 +107,7 @@ describe("judge try endpoint", () => {
     const body = (await response.json()) as { status: string; message: string; explorer: string };
     assert.equal(body.status, "allowed");
     assert.equal(body.message, "Allowed: within your limits");
-    assert.match(body.explorer, /^https:\/\/testnet\.ccdscan\.io\/transactions\/[0-9a-f]{64}$/);
+    assert.match(body.explorer, /^https:\/\/testnet\.ccdscan\.io\/\?dcount=1&dentity=transaction&dhash=[0-9a-f]{64}$/);
     assert.deepEqual(runs, ["within"]);
   });
 
