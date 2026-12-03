@@ -1,0 +1,68 @@
+{
+  "name": "Claw Pay demo seller",
+  "description": "Demo seller for Claw Pay for Concordium on testnet. Sells a weather and a premium route over x402 vault-exact. Throwaway testnet agent, no real money.",
+  "url": "https://metafrogmeme-droid.github.io/claw-pay-concordium/agent-card.json",
+  "version": "1.0.0",
+  "defaultInputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "authentication": {
+    "schemes": []
+  },
+  "skills": [
+    {
+      "id": "weather",
+      "name": "Weather",
+      "description": "Returns a demo forecast for a testnet payment",
+      "tags": [
+        "demo",
+        "x402"
+      ]
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9X27cxhGykukM2sXvk",
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:4FHrUBUnwDihTXpMpaJpp2bWCmn8rm2HKJ9Pyvu2xCdyA8zeDY"
+          },
+          "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:4FHrUBUnwDihTXpMpaJpp2bWCmn8rm2HKJ9Pyvu2xCdyA8zeDY",
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9X27cxhGykukM2sXvk",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      }
+    ]
+  },
+  "provider": {
+    "organization": "HUMANOID-TRADERS",
+    "url": "https://github.com/metafrogmeme-droid/claw-pay-concordium"
+  },
+  "documentationUrl": "https://github.com/metafrogmeme-droid/claw-pay-concordium",
+  "registrations": [
+    {
+      "agentId": 1702,
+      "agentRegistry": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0"
+    }
+  ]
+}
