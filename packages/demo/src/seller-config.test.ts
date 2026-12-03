@@ -36,6 +36,7 @@ describe("parseSellerConfig", () => {
     const bad: unknown[] = [
       null,
       { ...VALID, listen: { host: "0.0.0.0", port: 8402 } },
+      { ...VALID, listen: { host: "0.0.0.0", port: 8402 }, publicDemo: { enabled: false } },
       { ...VALID, listen: { host: "seller.example", port: 8402 } },
       { ...VALID, listen: { host: "127.0.0.1", port: 70_000 } },
       { ...VALID, provider: 10 },
@@ -56,5 +57,43 @@ describe("parseSellerConfig", () => {
     for (const json of bad) {
       assert.throws(() => parseSellerConfig(json), SellerConfigError, JSON.stringify(json).slice(0, 120));
     }
+  });
+});
+
+describe("publicDemo", () => {
+  const PUBLIC = { ...VALID, listen: { host: "0.0.0.0", port: 8402 }, publicDemo: { enabled: true } };
+
+  test("a public listen host needs publicDemo.enabled, and gets safe defaults", () => {
+    const config = parseSellerConfig(PUBLIC);
+    assert.equal(config.listen.host, "0.0.0.0");
+    assert.deepEqual(config.publicDemo, { tryPerMinute: 5, tryPerDay: 50, tryGlobalPerDay: 300, explorerBase: "https://testnet.ccdscan.io" });
+  });
+
+  test("loopback configs have no publicDemo unless asked", () => {
+    assert.equal(parseSellerConfig(VALID).publicDemo, undefined);
+    const withDemo = parseSellerConfig({ ...VALID, publicDemo: { enabled: true, tryPerMinute: 2, tryPerDay: 10, tryGlobalPerDay: 20 } });
+    assert.deepEqual(withDemo.publicDemo, { tryPerMinute: 2, tryPerDay: 10, tryGlobalPerDay: 20, explorerBase: "https://testnet.ccdscan.io" });
+  });
+
+  test("only the two Concordium testnet explorers are accepted", () => {
+    assert.equal(parseSellerConfig({ ...PUBLIC, publicDemo: { enabled: true, explorerBase: "https://testnet.ccdexplorer.io" } }).publicDemo?.explorerBase, "https://testnet.ccdexplorer.io");
+    for (const explorerBase of ["https://mainnet.ccdscan.io", "http://testnet.ccdscan.io", "https://evil.example", 5]) {
+      assert.throws(() => parseSellerConfig({ ...PUBLIC, publicDemo: { enabled: true, explorerBase } }), SellerConfigError);
+    }
+  });
+
+  test("rejects bad limits and only 0.0.0.0 or :: as public hosts", () => {
+    for (const publicDemo of [
+      { enabled: true, tryPerMinute: 0 },
+      { enabled: true, tryPerMinute: 1.5 },
+      { enabled: true, tryPerDay: "5" },
+      { enabled: true, tryGlobalPerDay: -1 },
+      { enabled: "yes" },
+      null,
+    ]) {
+      assert.throws(() => parseSellerConfig({ ...PUBLIC, publicDemo }), SellerConfigError, JSON.stringify(publicDemo));
+    }
+    assert.throws(() => parseSellerConfig({ ...PUBLIC, listen: { host: "192.168.1.5", port: 8402 } }), SellerConfigError);
+    assert.doesNotThrow(() => parseSellerConfig({ ...PUBLIC, listen: { host: "::", port: 8402 } }));
   });
 });
