@@ -44,6 +44,7 @@ Claw Pay for Concordium is a new build for the Concordium Trusted Agents hackath
 | [`docs/architecture.md`](docs/architecture.md) | How the pieces fit, one paid request step by step, where each rule is enforced, data formats |
 | [`docs/x402-vault-scheme.md`](docs/x402-vault-scheme.md) | The `vault-exact` x402 scheme spec |
 | [`docs/testnet-demo.md`](docs/testnet-demo.md) | The operator runbook for the end-to-end testnet demo |
+| [`docs/public-demo.md`](docs/public-demo.md) | The optional public judge mode: three fixed scenarios on testnet, with rate limits |
 | [`docs/path-to-production.md`](docs/path-to-production.md) | What would have to change before real funds |
 
 ## Layout

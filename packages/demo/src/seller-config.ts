@@ -13,7 +13,13 @@
  * }
  * ```
  *
- * The demo seller listens on loopback only.
+ * The demo seller listens on loopback only, unless the config has a
+ * `publicDemo` block with `enabled: true` (see judge-try.ts). Then it may
+ * listen on `0.0.0.0` or `::`, and serves the rate-limited `/try` endpoint:
+ *
+ * ```json
+ * "publicDemo": { "enabled": true, "tryPerMinute": 5, "tryPerDay": 50, "tryGlobalPerDay": 300 }
+ * ```
  */
 
 import { AccountAddress, ContractAddress } from "@concordium/web-sdk";
@@ -26,8 +32,21 @@ export interface SellerRoute {
   body: string;
 }
 
+export interface PublicDemoConfig {
+  /** Judge scenario runs per caller per minute. */
+  tryPerMinute: number;
+  /** Judge scenario runs per caller per day. */
+  tryPerDay: number;
+  /** Judge scenario runs per day across all callers. */
+  tryGlobalPerDay: number;
+  /** Testnet explorer base URL used for transaction links. */
+  explorerBase: string;
+}
+
 export interface SellerConfig {
   listen: { host: string; port: number };
+  /** Set only when the config opts in to the public judge demo. */
+  publicDemo?: PublicDemoConfig;
   /** The seller's registry token id. */
   provider: bigint;
   /** The seller's registry `agent_wallet`, Base58. */
@@ -43,6 +62,8 @@ export class SellerConfigError extends Error {
 }
 
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1"]);
+const PUBLIC_HOSTS = new Set(["0.0.0.0", "::"]);
+const EXPLORERS = new Set(["https://testnet.ccdscan.io", "https://testnet.ccdexplorer.io"]);
 const DECIMAL = /^(0|[1-9][0-9]*)$/;
 const U64_MAX = (1n << 64n) - 1n;
 const MAX_BODY = 64 * 1024;
@@ -69,13 +90,47 @@ function positive(value: unknown, what: string): bigint {
   return parsed;
 }
 
+function limit(value: unknown, fallback: number, what: string): number {
+  const chosen = value ?? fallback;
+  if (typeof chosen !== "number" || !Number.isInteger(chosen) || chosen < 1 || chosen > 1_000_000) {
+    throw new SellerConfigError(`${what} must be a whole number from 1 to 1000000`);
+  }
+  return chosen;
+}
+
+function parsePublicDemo(value: unknown): PublicDemoConfig | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  const raw = record(value, "publicDemo");
+  if (typeof raw["enabled"] !== "boolean") {
+    throw new SellerConfigError("publicDemo.enabled must be true or false");
+  }
+  const explorerBase = raw["explorerBase"] ?? "https://testnet.ccdscan.io";
+  if (typeof explorerBase !== "string" || !EXPLORERS.has(explorerBase)) {
+    throw new SellerConfigError("publicDemo.explorerBase must be https://testnet.ccdscan.io or https://testnet.ccdexplorer.io");
+  }
+  if (!raw["enabled"]) {
+    return undefined;
+  }
+  return {
+    tryPerMinute: limit(raw["tryPerMinute"], 5, "publicDemo.tryPerMinute"),
+    tryPerDay: limit(raw["tryPerDay"], 50, "publicDemo.tryPerDay"),
+    tryGlobalPerDay: limit(raw["tryGlobalPerDay"], 300, "publicDemo.tryGlobalPerDay"),
+    explorerBase,
+  };
+}
+
 export function parseSellerConfig(json: unknown): SellerConfig {
   const raw = record(json, "the seller config");
   const listenRaw = raw["listen"] === undefined ? {} : record(raw["listen"], "listen");
   const host = listenRaw["host"] ?? "127.0.0.1";
   const port = listenRaw["port"] ?? 8402;
-  if (typeof host !== "string" || !LOOPBACK.has(host)) {
-    throw new SellerConfigError("listen.host must be loopback (127.0.0.1, localhost or ::1): the demo seller is not public");
+  const publicDemo = parsePublicDemo(raw["publicDemo"]);
+  if (typeof host !== "string" || !(LOOPBACK.has(host) || (publicDemo !== undefined && PUBLIC_HOSTS.has(host)))) {
+    throw new SellerConfigError(
+      "listen.host must be loopback (127.0.0.1, localhost or ::1) unless publicDemo.enabled is true, which also allows 0.0.0.0 or ::",
+    );
   }
   if (typeof port !== "number" || !Number.isInteger(port) || port < 0 || port > 65_535) {
     throw new SellerConfigError("listen.port must be 0 to 65535");
@@ -125,6 +180,7 @@ export function parseSellerConfig(json: unknown): SellerConfig {
   }
   return {
     listen: { host, port },
+    ...(publicDemo === undefined ? {} : { publicDemo }),
     provider: u64(raw["provider"], "provider"),
     payTo,
     vaults,
