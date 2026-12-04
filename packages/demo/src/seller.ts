@@ -29,6 +29,8 @@ export interface SellerOptions {
   origin: string;
   /** Called after every settlement attempt. */
   onSettle?: (result: SettleResponse) => void;
+  /** Tried first on every request. Return true when it answered (used for the public `/try` endpoint). */
+  extra?: (request: IncomingMessage, response: ServerResponse) => Promise<boolean>;
 }
 
 function json(response: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
@@ -37,6 +39,9 @@ function json(response: ServerResponse, status: number, body: unknown, headers: 
 
 async function handle(options: SellerOptions, request: IncomingMessage, response: ServerResponse): Promise<void> {
   const path = new URL(request.url ?? "/", "http://localhost").pathname;
+  if (options.extra !== undefined && (await options.extra(request, response))) {
+    return;
+  }
   if (request.method !== "GET") {
     json(response, 405, { error: "method_not_allowed" });
     return;

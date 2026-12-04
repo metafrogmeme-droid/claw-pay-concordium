@@ -131,3 +131,37 @@ describe("demo seller", () => {
     assert.ok(!(await response.text()).includes("secret"));
   });
 });
+
+describe("seller extra handler", () => {
+  test("is tried first, can answer, and otherwise the seller carries on", async () => {
+    const book = new InvoiceBook({
+      offer: { network: CONCORDIUM_TESTNET, payTo: AccountAddress.toBase58(addressOf(0x03)), feePayer: AccountAddress.toBase58(addressOf(0x09)), provider: 10n },
+    });
+    const calls: string[] = [];
+    const handler = createSeller({
+      routes: ROUTES,
+      book,
+      facilitator: settler,
+      origin: "http://127.0.0.1:1",
+      extra: (request, response) => {
+        calls.push(request.url ?? "");
+        if (request.url === "/extra") {
+          response.writeHead(200).end("extra");
+          return Promise.resolve(true);
+        }
+        return Promise.resolve(false);
+      },
+    });
+    const local = createServer(handler);
+    await new Promise<void>((resolve) => local.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${String((local.address() as AddressInfo).port)}`;
+    try {
+      assert.equal(await (await fetch(`${base}/extra`)).text(), "extra");
+      assert.equal((await fetch(`${base}/health`)).status, 200);
+      assert.equal((await fetch(`${base}/weather`)).status, 402);
+      assert.deepEqual(calls, ["/extra", "/health", "/weather"]);
+    } finally {
+      await new Promise((resolve) => local.close(resolve));
+    }
+  });
+});

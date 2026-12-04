@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, test } from "node:test";
 
 import { AccountAddress, ContractAddress, Parameter, type AccountInfo } from "@concordium/web-sdk";
@@ -8,6 +10,7 @@ import { blockHash, fakeNode, rejectedInvoke, successInvoke, updateItem, updated
 import { addressOf, ephemeralAccount, receiptEventFor } from "@claw-pay-concordium/x402-vault/test-support";
 
 import { runAgent, type AgentDeps } from "./agent-cli.ts";
+import { judgeFetchFactory } from "./judge-agent.ts";
 import { startSeller, type RunningSeller, type SellerDeps } from "./seller-cli.ts";
 
 const VAULT = ContractAddress.create(1, 0);
@@ -173,6 +176,9 @@ describe("claw-pay-seller", () => {
     );
     assert.ok(outcome instanceof Error);
     assert.match(outcome.message, /listen\.host must be loopback/);
+    const exposedDemo = sellerDeps(chain());
+    exposedDemo.readConfig = () => JSON.stringify({ ...SELLER_CONFIG, listen: { host: "127.0.0.1", port: 0 }, publicDemo: { enabled: true } });
+    await assert.rejects(startSeller(exposedDemo), /no demo agent is configured/);
   });
 
   test("starts on loopback, serves /health, prints its routes, and closes", async () => {
@@ -220,6 +226,58 @@ describe("claw-pay-agent", () => {
       });
       assert.equal(code, 2, JSON.stringify(argv));
       assert.deepEqual(errors, ["usage: claw-pay-agent <url>"]);
+    }
+  });
+});
+
+describe("public judge demo (offline)", () => {
+  test("is not reachable without publicDemo", async () => {
+    const seller = await startSeller(sellerDeps(chain()));
+    try {
+      assert.equal((await fetch(`${seller.url}/try`)).status, 404);
+    } finally {
+      await seller.close();
+    }
+  });
+
+  test("the three scenarios: one payment, two blocks, and only the payment reaches the chain", async () => {
+    const node = chain();
+    const deps = sellerDeps(node);
+    const agent = agentDeps(node, { url: "http://127.0.0.1:0", sponsor: "", close: () => Promise.resolve() });
+    // The policy names the seller's loopback origin, so pick a free port first.
+    const probe = createServer();
+    await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve));
+    const port = (probe.address() as AddressInfo).port;
+    await new Promise((resolve) => probe.close(resolve));
+    const origin = `http://127.0.0.1:${String(port)}`;
+    deps.readConfig = () => JSON.stringify({ ...SELLER_CONFIG, listen: { host: "127.0.0.1", port }, publicDemo: { enabled: true, tryPerMinute: 10, tryPerDay: 20, tryGlobalPerDay: 30 } });
+    deps.judgeFetch = (_env, client) => {
+      const config = agent.loadConfig({});
+      const policy = { ...config.policy, providers: config.policy.providers.map((rule) => ({ ...rule, origin })) };
+      return judgeFetchFactory({ ...config, policy }, client, agent.log);
+    };
+    const seller = await startSeller(deps);
+    try {
+      assert.ok(deps.lines.some((line) => line.includes("PUBLIC judge demo")));
+      const within = (await (await fetch(`${seller.url}/try/within`)).json()) as { status: string; message: string; transaction: string; explorer: string };
+      assert.equal(within.status, "allowed");
+      assert.equal(within.message, "Allowed: within your limits");
+      assert.equal(within.transaction, "ab".repeat(32));
+      assert.equal(within.explorer, `https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=${"ab".repeat(32)}`);
+      assert.equal(payCalls(node), 1);
+
+      const over = (await (await fetch(`${seller.url}/try/over`)).json()) as { status: string; message: string };
+      assert.equal(over.status, "blocked");
+      assert.equal(over.message, "Blocked by your rule: over the per-payment limit");
+
+      const unlisted = (await (await fetch(`${seller.url}/try/unlisted`)).json()) as { status: string; message: string };
+      assert.equal(unlisted.status, "blocked");
+      assert.equal(unlisted.message, "Blocked by your rule: provider not on the allowlist");
+
+      assert.equal(payCalls(node), 1, "the blocked scenarios never reached the chain");
+      assert.equal(node.sent.length, 1);
+    } finally {
+      await seller.close();
     }
   });
 });
