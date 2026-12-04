@@ -20,14 +20,21 @@ export const SITE = join(HERE, "site");
  * (WebAssembly, same origin); it does not allow JavaScript eval.
  */
 export const CSP =
-  "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:; base-uri 'none'; form-action 'none'";
+  "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' data:; base-uri 'none'; form-action 'none'";
 
 const FILES: Record<string, { file: string; type: string }> = {
   "/": { file: "index.html", type: "text/html; charset=utf-8" },
   "/index.html": { file: "index.html", type: "text/html; charset=utf-8" },
+  "/demo.html": { file: "demo.html", type: "text/html; charset=utf-8" },
   "/app.js": { file: "app.js", type: "text/javascript; charset=utf-8" },
   "/style.css": { file: "style.css", type: "text/css; charset=utf-8" },
+  "/brand-mark.svg": { file: "brand-mark.svg", type: "image/svg+xml" },
+  "/favicon.svg": { file: "favicon.svg", type: "image/svg+xml" },
+  "/fonts/cinzel-700.woff2": { file: "fonts/cinzel-700.woff2", type: "font/woff2" },
+  "/fonts/inter.woff2": { file: "fonts/inter.woff2", type: "font/woff2" },
   "/sample-events.json": { file: "sample-events.json", type: "application/json" },
+  "/live-events.json": { file: "live-events.json", type: "application/json" },
+  "/agent-card.json": { file: "agent-card.json", type: "application/json" },
 };
 
 export function createPageServer(siteDir: string = SITE): Server {

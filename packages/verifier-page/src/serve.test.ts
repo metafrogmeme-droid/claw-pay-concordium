@@ -51,6 +51,9 @@ describe("verifier page server", () => {
     const app = await get("/app.js");
     assert.equal(app.status, 200);
     assert.match(String(app.headers["content-type"]), /javascript/);
+    assert.equal((await get("/demo.html")).status, 200);
+    assert.equal((await get("/fonts/inter.woff2")).status, 200);
+    assert.equal((await get("/brand-mark.svg")).status, 200);
   });
 
   test("serves nothing outside the page's own files", async () => {
