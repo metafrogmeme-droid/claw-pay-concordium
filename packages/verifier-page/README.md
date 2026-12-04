@@ -7,6 +7,9 @@ A static page that runs the same receipt-chain checks as `claw-pay-verify`, in t
 
 **Testnet only. It holds no keys and only reads.**
 
+The page follows the RUNECLAW look of [www.humanoid-traders.com](https://www.humanoid-traders.com): the same colours, Cinzel wordmark and Inter UI face, and the public brand mark. The live testnet run, with CCDScan links, is `site/demo.html`.
+
+
 ## Use it
 
 ```bash
