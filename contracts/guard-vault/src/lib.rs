@@ -24,7 +24,7 @@
 pub mod cis8004;
 mod limits;
 
-use cis8004::{AgentStatus, AgentTokenId, AgentView};
+use cis8004::{AgentReply, AgentStatus, AgentTokenId};
 use concordium_std::*;
 use limits::{DailySpend, check_spend, utc_day, valid_caps};
 
@@ -257,7 +257,7 @@ fn verified_wallet(
         )
         .map_err(|_| Error::RegistryQueryFailed)?
         .ok_or(Error::RegistryQueryFailed)?;
-    let view: AgentView = reply.get().map_err(|_| Error::RegistryQueryFailed)?;
+    let AgentReply(view) = reply.get().map_err(|_| Error::RegistryQueryFailed)?;
     ensure!(
         view.token_id == AgentTokenId(token_id),
         Error::RegistryQueryFailed

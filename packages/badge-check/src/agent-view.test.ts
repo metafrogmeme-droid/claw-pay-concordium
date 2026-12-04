@@ -106,3 +106,23 @@ describe("decodeAgentView", () => {
     }
   });
 });
+
+describe("decodeAgentView on a reply captured from the live testnet registry", () => {
+  // `agentOf` for token 1702 on <12802,0>, captured 3 Dec 2026: a tag byte 1,
+  // the view, and 4 trailing bytes.
+  const LIVE = Buffer.from("0108a606000000000000ab8969961ec8b612a7b3d6ace524bb5a79342641bbaa2e5fd5185b8c80e97539014800000068747470733a2f2f6d65746166726f676d656d652d64726f69642e6769746875622e696f2f636c61772d7061792d636f6e636f726469756d2f6167656e742d636172642e6a736f6e016e611e96ffb118b3fc0335cab3e274d5505502b02faee2e742ef35a321506e240001ab8969961ec8b612a7b3d6ace524bb5a79342641bbaa2e5fd5185b8c80e97539005d059a3ca2010000000000000000", "hex");
+
+  test("decodes the live form", () => {
+    const view = decodeAgentView(new Uint8Array(LIVE));
+    assert.equal(view.tokenId, 1702n);
+    assert.equal(view.status, "Active");
+    assert.equal(view.agentUri, "https://metafrogmeme-droid.github.io/claw-pay-concordium/agent-card.json");
+    assert.equal(toHex(view.metadataHash ?? new Uint8Array()), "6e611e96ffb118b3fc0335cab3e274d5505502b02faee2e742ef35a321506e24");
+    assert.notEqual(view.agentWallet, null);
+  });
+
+  test("refuses a live reply with the wrong number of trailing bytes", () => {
+    assert.throws(() => decodeAgentView(new Uint8Array([...LIVE, 0])), DecodeError);
+    assert.throws(() => decodeAgentView(new Uint8Array(LIVE.subarray(0, LIVE.length - 1))), DecodeError);
+  });
+});
