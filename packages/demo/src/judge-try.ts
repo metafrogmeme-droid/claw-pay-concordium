@@ -20,6 +20,7 @@
  */
 
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { isIP } from "node:net";
 
 import type { RateLimiter } from "./rate-limit.ts";
 
@@ -87,6 +88,34 @@ export function describeOutcome(scenario: Scenario, outcome: ScenarioOutcome, ex
   return { scenario, status: "failed", message: `Needs your OK: the payment did not settle (${CODE.test(outcome.reason) ? outcome.reason : "error"})` };
 }
 
+function isLoopback(address: string | undefined): boolean {
+  if (address === undefined) {
+    return false;
+  }
+  const plain = address.startsWith("::ffff:") ? address.slice("::ffff:".length) : address;
+  return plain === "::1" || plain.startsWith("127.");
+}
+
+/**
+ * The rate-limit key for a caller. Behind a reverse proxy on the same host
+ * (for example Caddy on 127.0.0.1) every request arrives from loopback, so all
+ * callers would share one bucket. When, and only when, the TCP peer is
+ * loopback, a single valid IP in `X-Real-IP` is used instead. The proxy must
+ * overwrite that header (`header_up X-Real-IP {remote_host}`). A direct caller
+ * from outside is never loopback, so it cannot pick its own key.
+ */
+export function clientKey(request: IncomingMessage): string {
+  const peer = request.socket.remoteAddress;
+  const forwarded = request.headers["x-real-ip"];
+  if (isLoopback(peer) && typeof forwarded === "string") {
+    const candidate = forwarded.trim();
+    if (isIP(candidate) !== 0) {
+      return candidate;
+    }
+  }
+  return peer ?? "unknown";
+}
+
 export interface JudgeTryOptions {
   run: (scenario: Scenario) => Promise<ScenarioOutcome>;
   limiter: RateLimiter;
@@ -132,7 +161,7 @@ export function createJudgeTry(options: JudgeTryOptions): (request: IncomingMess
       send(response, 404, { error: "not_found" });
       return true;
     }
-    const taken = options.limiter.take(request.socket.remoteAddress ?? "unknown");
+    const taken = options.limiter.take(clientKey(request));
     if (!taken.ok) {
       send(response, 429, { error: "rate_limited" }, { "retry-after": String(taken.retryAfterSeconds) });
       return true;
