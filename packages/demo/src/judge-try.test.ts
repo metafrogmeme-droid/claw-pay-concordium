@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { createServer, type Server } from "node:http";
+import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, describe, test } from "node:test";
 
-import { createJudgeTry, describeOutcome, type ScenarioOutcome } from "./judge-try.ts";
+import { clientKey, createJudgeTry, describeOutcome, type ScenarioOutcome } from "./judge-try.ts";
 import { createRateLimiter } from "./rate-limit.ts";
 
 const HASH = "ab".repeat(32);
@@ -135,6 +135,14 @@ describe("judge try endpoint", () => {
     assert.equal(runs.length, 3);
   });
 
+  test("through a loopback proxy, callers with different X-Real-IP get separate limits", async () => {
+    for (let i = 0; i < 3; i += 1) {
+      assert.equal((await fetch(`${origin}/try/within`, { headers: { "x-real-ip": "203.0.113.1" } })).status, 200);
+    }
+    assert.equal((await fetch(`${origin}/try/within`, { headers: { "x-real-ip": "203.0.113.1" } })).status, 429);
+    assert.equal((await fetch(`${origin}/try/within`, { headers: { "x-real-ip": "203.0.113.2" } })).status, 200);
+  });
+
   test("an internal error is a bare 500-style answer with no detail", async () => {
     outcome = "throw";
     const response = await fetch(`${origin}/try/within`);
@@ -154,5 +162,32 @@ describe("judge try endpoint", () => {
     release();
     assert.equal((await first).status, 200);
     assert.deepEqual(runs, ["within"]);
+  });
+});
+
+describe("clientKey (rate-limit key behind a same-host proxy)", () => {
+  const fake = (peer: string | undefined, realIp?: string | string[]): IncomingMessage =>
+    ({ socket: { remoteAddress: peer }, headers: realIp === undefined ? {} : { "x-real-ip": realIp } }) as unknown as IncomingMessage;
+
+  test("loopback peer with a valid X-Real-IP uses the forwarded IP", () => {
+    assert.equal(clientKey(fake("127.0.0.1", "203.0.113.7")), "203.0.113.7");
+    assert.equal(clientKey(fake("::1", "2001:db8::7")), "2001:db8::7");
+    assert.equal(clientKey(fake("::ffff:127.0.0.1", " 198.51.100.9 ")), "198.51.100.9");
+  });
+
+  test("loopback peer with a missing or invalid X-Real-IP falls back to the peer", () => {
+    assert.equal(clientKey(fake("127.0.0.1")), "127.0.0.1");
+    assert.equal(clientKey(fake("127.0.0.1", "not-an-ip")), "127.0.0.1");
+    assert.equal(clientKey(fake("127.0.0.1", "203.0.113.7, 10.0.0.1")), "127.0.0.1");
+    assert.equal(clientKey(fake("127.0.0.1", ["203.0.113.7"])), "127.0.0.1");
+  });
+
+  test("a non-loopback peer cannot pick its own key with X-Real-IP", () => {
+    assert.equal(clientKey(fake("203.0.113.50", "198.51.100.1")), "203.0.113.50");
+    assert.equal(clientKey(fake("2001:db8::50", "198.51.100.1")), "2001:db8::50");
+  });
+
+  test("an unknown peer is 'unknown'", () => {
+    assert.equal(clientKey(fake(undefined)), "unknown");
   });
 });
