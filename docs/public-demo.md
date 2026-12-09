@@ -37,7 +37,7 @@ The seller then also needs the demo agent's variables (`CLAW_PAY_POLICY_FILE`, `
 - The paid routes still need a real `vault-exact` payment signed by an agent. `/try` is the only extra door.
 - Answers never include internals. Failures say `Needs your OK: …` with a short code.
 
-Behind a reverse proxy, all callers share the proxy's address, so the per-caller limit becomes a second global limit. Put per-client limiting in the proxy.
+Behind a reverse proxy on the same host, all requests reach the seller from loopback. The seller uses the IP in `X-Real-IP` as the caller only when the connection comes from loopback, so each caller keeps its own per-caller limit. The proxy must overwrite that header with the real client address (Caddy: `header_up X-Real-IP {remote_host}`). A direct caller from outside cannot choose its key, because its connection is not from loopback. The limits themselves do not change.
 
 ## Not part of this mode
 
